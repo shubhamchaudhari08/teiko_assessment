@@ -20,7 +20,9 @@ OUTPUTS = ROOT / "outputs"
 
 def write_table(frame, name):
     path = OUTPUTS / f"{name}.csv"
-    frame.to_csv(path, index=False)
+    # Force LF so the committed outputs are byte-identical whether the pipeline ran on
+    # Windows or on the grader's Linux container. Without this pandas emits CRLF here.
+    frame.to_csv(path, index=False, lineterminator=chr(10))
     print(f"  {path.relative_to(ROOT)}  ({len(frame):,} rows)")
     return path
 
