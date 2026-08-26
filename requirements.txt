@@ -1,0 +1,11 @@
+pandas>=2.0
+# false_discovery_control (Benjamini-Hochberg) landed in scipy 1.12.
+scipy>=1.12
+# st.dataframe(width="stretch") and st.context.theme both need >= 1.49.
+streamlit>=1.49
+plotly>=5.18
+pytest>=8.0
+# plotly >= 6 requires kaleido >= 1, which delegates PNG export to a Chrome runtime
+# that a bare container may lack. That is why run_pipeline.py degrades to HTML-only
+# rather than failing, and why the rendered PNG is committed under outputs/.
+kaleido>=1.0

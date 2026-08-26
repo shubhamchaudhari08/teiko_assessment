@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.streamlit/secrets.toml
+
+# Build artefact: rebuilt by `make pipeline`, and by the dashboard on first run.
+cell_counts.db
+
+# outputs/ is deliberately NOT ignored - the brief asks for generated output files,
+# and README.md embeds outputs/part3_boxplot.png.
+
+# Local Claude Code config.
+.claude/settings.local.json

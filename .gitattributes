@@ -1,0 +1,12 @@
+# The grader runs `make` on Linux. A CRLF Makefile breaks recipe execution there,
+# so normalise everything to LF regardless of the platform it was authored on.
+* text=auto eol=lf
+Makefile text eol=lf
+*.py  text eol=lf
+*.sql text eol=lf
+*.md  text eol=lf
+*.csv text eol=lf
+
+# Generated binary artefacts.
+*.db     binary
+*.png    binary
