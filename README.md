@@ -2,37 +2,39 @@
 
 Analysis of immune cell population frequencies from the miraclib clinical trial: a SQLite
 database built from `cell-count.csv`, a reproducible analysis pipeline, and an interactive
-Streamlit dashboard.
-
-## Dashboard
-
-**Live dashboard:** _<!-- DEPLOY: paste the Streamlit Community Cloud URL here -->_
-
-To deploy: push this repository to GitHub, then at
-[share.streamlit.io](https://share.streamlit.io) create an app pointing at this repo with
-`app.py` as the entry point. The app builds the database from `cell-count.csv` on first
-run if it is not already present, so no other setup is needed. To run it locally instead,
-see below.
+Streamlit dashboard. Everything runs from three `make` targets in a GitHub Codespace.
 
 ## Quick start
 
-Tested on GitHub Codespaces (Python 3.11+) and Windows (Python 3.12).
+Open this repository in a GitHub Codespace, then run the three targets in order:
 
 ```bash
 make setup       # install dependencies
 make pipeline    # build the database and write every table and plot to outputs/
-make dashboard   # serve the dashboard (Codespaces will offer to forward port 8501)
+make dashboard   # serve the interactive dashboard
 ```
+
+When `make dashboard` starts, Codespaces pops up a **"Open in Browser"** toast for port
+8501; if you miss it, the **Ports** tab at the bottom of the editor has the forwarded URL.
+Stop the server with `Ctrl+C`.
+
+`make dashboard` works without `make pipeline` having been run first - the dashboard builds
+the database from `cell-count.csv` on startup if it is not already there. Running the
+pipeline first is still the intended order, since that is what writes `outputs/`.
+
+Requires Python 3.11+, `pip` and `make` - all three are preinstalled in the default
+Codespaces image, so no devcontainer configuration is needed. Developed and tested on
+Windows with Python 3.12.
 
 | Target | What it does |
 |---|---|
 | `make setup` | `pip install -r requirements.txt` |
 | `make pipeline` | Runs Part 1 (build + load), then Parts 2-4, writing 10 files to `outputs/` |
-| `make dashboard` | Serves the dashboard on port 8501 (`make dashboard PORT=8600` to change) |
+| `make dashboard` | Serves the dashboard on port 8501, bound to `0.0.0.0` so Codespaces can forward it (`make dashboard PORT=8600` to change) |
 | `make test` | Runs the 59-test suite |
 | `make clean` | Removes `outputs/` and the database |
 
-Each script also runs standalone: `python load_data.py`, `python run_pipeline.py`,
+Each script also runs standalone: `python3 load_data.py`, `python3 run_pipeline.py`,
 `streamlit run app.py`.
 
 ### Generated outputs
