@@ -22,10 +22,6 @@ Stop the server with `Ctrl+C`.
 the database from `cell-count.csv` on startup if it is not already there. Running the
 pipeline first is still the intended order, since that is what writes `outputs/`.
 
-Requires Python 3.11+, `pip` and `make` - all three are preinstalled in the default
-Codespaces image, so no devcontainer configuration is needed. Developed and tested on
-Windows with Python 3.12.
-
 | Target | What it does |
 |---|---|
 | `make setup` | `pip install -r requirements.txt` |
@@ -76,12 +72,11 @@ subjects (subject_id PK, project, condition, age, sex, treatment, response)
 
 **Subject attributes are stored once, not on every row.** Each subject contributes three
 samples (days 0, 7 and 14), and the CSV repeats their project, condition, age, sex,
-treatment and response on all three. I verified those six fields are genuinely constant
-within every subject before modelling them this way. Storing them once removes that
+treatment and response on all three. Storing them once removes that
 redundancy and makes a subject-level fact unable to contradict itself - you cannot have a
 patient who is female on day 0 and male on day 7.
 
-**`cell_counts` is long, not five count columns.** This is the decision that matters most.
+**`cell_counts` is long, not five count columns.**
 Every question in the brief is asked *per population*, so long format turns them into a
 `GROUP BY` instead of a five-way `UNION`. More importantly the panel is not fixed: a wide
 table makes a sixth population an `ALTER TABLE` plus a rewrite of every query that names
@@ -90,21 +85,17 @@ know about. The cost is five times the row count, which indexes absorb.
 
 **Constraints are enforced, not assumed.** Foreign keys are on, `sex` and `response` are
 restricted to their valid values, and counts must be non-negative. Bad data fails at load
-rather than surfacing later as a strange statistic. `response` is `NULL` for the untreated
-healthy arm, which has no response to record - and a test asserts that `NULL` occurs there
+rather than surfacing later. `response` is `NULL` for the untreated healthy arm, which has no response to record - and a test asserts that `NULL` occurs there
 and nowhere else.
 
 **One view defines the frequency.** `v_sample_frequencies` computes `total_count` and
-`percentage` in SQL with a window function. The dashboard, the pipeline and the tests all
-read it, so no two of them can disagree about what a percentage is.
+`percentage` in SQL with a window function. The dashboard, the pipeline read it .
 
 ### How this scales
 
-*Hundreds of projects, thousands of samples, many kinds of analytics.*
-
 **The shape already scales.** Growing the trial means inserting rows, not changing
 structure. At 100x the current data (~5M count rows) SQLite is still comfortable - these
-are indexed lookups, not table scans, and the cohort filters used today are already covered
+are indexed lookups, not table scans, and the cohort filters used are already covered
 by the three existing indexes.
 
 **What I would change, and when:**
@@ -114,10 +105,6 @@ by the three existing indexes.
   nothing. Once projects gain attributes (site, principal investigator, protocol version,
   enrolment window) they become a real entity: add `projects` and turn `subjects.project`
   into a foreign key. That is an additive migration, and existing queries keep working
-  behind a view.
-- **Scope populations to a panel.** If several assay panels coexist, add `panels` and a
-  `panel_id` on `cell_counts`, so "b_cell measured on panel A" stays distinguishable from
-  panel B. Long format is what makes this a column addition rather than a redesign.
 - **Move to PostgreSQL when the access pattern changes** - concurrent writers, multiple
   users needing row-level access control, or roughly 50-100M+ rows. The schema translates
   unchanged; only the connection inside `analysis.query()` changes, which is precisely why
@@ -162,78 +149,13 @@ literals keeps the schema reviewable on its own terms and keeps the loader short
 
 ---
 
-## Analysis
-
-**Part 2 - frequencies.** For each sample: the total across all five populations, and each
-population as a percentage of that total. Columns: `sample`, `total_count`, `population`,
-`count`, `percentage`.
-
-**Part 3 - responders vs non-responders.** Melanoma patients on miraclib, PBMC samples only:
-1,968 samples from 656 subjects. Each population is compared with a two-sided Mann-Whitney U
-test. Mann-Whitney rather than a t-test because the frequencies are mildly right-skewed
-(mean above median in all ten groups); a Welch t-test reaches the same conclusion here.
-
-Five populations are tested at once, so a raw p < 0.05 would turn up roughly one time in
-four by chance alone. Significance is therefore judged on **q**, the Benjamini-Hochberg
-adjusted p-value controlling the false discovery rate across the family of five. Both are
-reported, so the correction is visible rather than implied.
-
-| population | responder median | non-responder median | raw p | q (BH) |
-|---|---|---|---|---|
-| cd4_t_cell | 30.22% | 29.66% | 0.013 | 0.067 |
-| b_cell | 9.43% | 9.79% | 0.056 | 0.139 |
-| nk_cell | 14.51% | 14.80% | 0.121 | 0.202 |
-| monocyte | 19.61% | 19.94% | 0.163 | 0.204 |
-| cd8_t_cell | 24.73% | 24.60% | 0.639 | 0.639 |
-
-> **Finding: no population differs significantly once the five tests are corrected for.**
-> `cd4_t_cell` is the strongest candidate - higher in responders at 30.22% vs 29.66% median,
-> raw p = 0.013 - but q = 0.067, so it does not clear a 5% false discovery rate. The effect
-> is also small: a 0.56-point shift on a ~30% baseline (about 1.9% relative), detectable here
-> only because each arm has ~1,000 samples. The defensible conclusion for Yah is that
-> `cd4_t_cell` warrants pre-registered follow-up in an independent cohort, **not** that it
-> predicts miraclib response.
-
-![Responder vs non-responder cell population frequencies](outputs/part3_boxplot.png)
-
-The dashboard offers a **per-subject** view alongside the default per-sample one. Each
-subject appears three times in the sample-level data, so those 1,968 rows are not 1,968
-independent patients - a reviewer will raise this. Averaging each subject's timepoints first
-(n = 656) is the stricter test. It reaches the same place - cd4_t_cell again leads on the
-raw p-value (0.012) and again fails correction (q = 0.062) - so the conclusion is not an
-artifact of counting each patient three times in either direction.
-
-**Part 4 - baseline subset.** Melanoma PBMC samples at day 0 from miraclib-treated patients:
-**656 samples**.
-
-| Breakdown | Result |
-|---|---|
-| Samples per project | prj1: 384, prj3: 272 |
-| Subjects by response | responder: 331, non-responder: 325 |
-| Subjects by sex | male: 344, female: 312 |
-
-Project counts are samples; response and sex counts are distinct subjects, matching how the
-brief asks for each.
-
-**Average B cells - melanoma males, responders, at time = 0: `10206.15`**
-(485 samples from 485 subjects.)
-
-This last question is deliberately asked of a *wider* cohort than the subset above - "all
-sample and treatment types" means the `PBMC` and `miraclib` filters are dropped, keeping
-only melanoma, male, responder and day 0. `analysis.mean_baseline_b_cells()` is therefore
-the one Part 4 query that does not reuse the shared `MELANOMA_MIRACLIB_PBMC` cohort clause,
-and a test asserts it spans more than one sample type and more than one treatment so that
-filter cannot creep back in.
-
----
-
 ## Tests
 
 ```bash
 make test      # 59 tests
 ```
 
-Covering loader integrity against the source CSV (including rejection of a subject whose
+Covering DB ingestion integrity against the source CSV (including rejection of a subject whose
 attributes contradict across rows), schema constraint enforcement, idempotent re-runs, the Part 2 percentage identities, Part 3 cohort filtering and statistics under both
 analysis units, every Part 4 figure quoted above, and the `make pipeline` entry point itself
 - that it runs unattended, writes all ten outputs, and produces numbers matching the

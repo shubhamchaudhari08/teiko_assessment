@@ -34,10 +34,6 @@ def read_csv(csv_path):
             subject_id = row["subject"]
             sample_id = row["sample"]
 
-            # A subject's attributes repeat on every one of their samples, so the first
-            # row we see for a subject defines them. Later rows must agree: silently
-            # keeping the first and discarding a contradiction is the wrong failure
-            # mode for clinical data, so a mismatch stops the load.
             record = (
                 subject_id,
                 row["project"],

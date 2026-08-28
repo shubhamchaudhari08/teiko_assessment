@@ -1,4 +1,4 @@
-# Grading entry points. Run in order: setup -> pipeline -> dashboard.
+# Run in order: setup -> pipeline -> dashboard.
 #
 # This file must keep LF line endings; see .gitattributes. A CRLF Makefile makes
 # GNU make pass the carriage return through to the shell, and every recipe fails

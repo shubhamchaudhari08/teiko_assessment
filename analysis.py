@@ -1,7 +1,6 @@
 """Parts 2-4: the analysis Bob asked for, read straight out of cell_counts.db.
 
 Every function returns a pandas DataFrame. The dashboard (app.py) is the display layer;
-nothing here prints.
 """
 
 import sqlite3
@@ -39,13 +38,9 @@ def query(sql, db_path=None):
     path = Path(db_path) if db_path else DB_PATH
     if not path.exists():
         raise FileNotFoundError(f"{path.name} not found - run `python load_data.py` first")
-    # closing() rather than the connection's own context manager, which commits but
-    # never closes - these are read-only calls and the handles should not accumulate.
     with closing(sqlite3.connect(path)) as conn:
         return pd.read_sql_query(sql, conn)
 
-
-# --------------------------------------------------------------------------- Part 2
 
 def summary_table(db_path=None):
     """Relative frequency of each population in each sample.
@@ -61,8 +56,6 @@ def summary_table(db_path=None):
         db_path=db_path,
     )
 
-
-# --------------------------------------------------------------------------- Part 3
 
 def responder_frequencies(unit="sample", db_path=None):
     """Population frequencies for melanoma/miraclib/PBMC samples with a known response.
@@ -138,7 +131,6 @@ def compare_responders(unit="sample", db_path=None):
     return frame
 
 
-# --------------------------------------------------------------------------- Part 4
 
 def baseline_samples(db_path=None):
     """Melanoma PBMC samples at baseline (time_from_treatment_start = 0) on miraclib."""
@@ -207,9 +199,6 @@ def mean_baseline_b_cells(db_path=None):
         db_path=db_path,
     )
 
-# --------------------------------------------------------- Part 3 presentation
-# Kept here rather than in app.py so the dashboard and the batch pipeline render
-# the identical figure and wording.
 
 def boxplot(frequencies, stats, palette=None):
     """Responder vs non-responder frequency, one box pair per population."""
@@ -231,8 +220,6 @@ def boxplot(frequencies, stats, palette=None):
         ))
 
     # Annotate each population with its own result so the chart states its own finding.
-    # The label sits just above that population's own boxes rather than at a shared
-    # height, so it stays visually attached to the data it describes.
     tops = frequencies.groupby("population")["percentage"].max()
     for population in populations:
         row = stats[stats["population"] == population].iloc[0]

@@ -20,8 +20,6 @@ OUTPUTS = ROOT / "outputs"
 
 def write_table(frame, name):
     path = OUTPUTS / f"{name}.csv"
-    # Force LF so the committed outputs are byte-identical whether the pipeline ran on
-    # Windows or on the grader's Linux container. Without this pandas emits CRLF here.
     frame.to_csv(path, index=False, lineterminator=chr(10))
     print(f"  {path.relative_to(ROOT)}  ({len(frame):,} rows)")
     return path
@@ -67,7 +65,6 @@ def main():
 
     png_path = OUTPUTS / "part3_boxplot.png"
     html_path = OUTPUTS / "part3_boxplot.html"
-    # include_plotlyjs="cdn" keeps this ~250KB instead of inlining 3MB of plotly.js.
     figure.write_html(html_path, include_plotlyjs="cdn")
     print(f"  {html_path.relative_to(ROOT)}")
     try:
@@ -94,7 +91,6 @@ def main():
         print(frame.to_string(index=False))
         print()
 
-    # Asked of a deliberately wider cohort than the subset above: melanoma males at
     # day 0 across ALL sample types and ALL treatments, not just miraclib PBMC.
     b_cells = analysis.mean_baseline_b_cells()
     write_table(b_cells, "part4_mean_b_cells_melanoma_male_responders")

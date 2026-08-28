@@ -11,3 +11,8 @@ cell_counts.db
 
 # Local Claude Code config.
 .claude/settings.local.json
+
+# Local virtualenvs.
+.venv/
+.teiko_env/
+venv/

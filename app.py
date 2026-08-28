@@ -12,8 +12,6 @@ import load_data
 
 st.set_page_config(page_title="Loblaw Bio - Cell Count Analysis", layout="wide")
 
-# The dashboard is self-sufficient: on a cold container (Codespaces, Streamlit
-# Community Cloud) the database will not exist yet, so build it rather than erroring.
 if not analysis.DB_PATH.exists():
     with st.spinner("Building the database from cell-count.csv..."):
         load_data.main()
@@ -48,7 +46,6 @@ frequencies_tab, response_tab, baseline_tab = st.tabs([
     "Baseline Subset",
 ])
 
-# ----------------------------------------------------------------- Part 2
 with frequencies_tab:
     st.subheader("Relative frequency of each population in each sample")
 
@@ -59,7 +56,6 @@ with frequencies_tab:
 
     st.caption(f"{len(summary):,} rows - {summary['sample'].nunique():,} samples "
                f"x {summary['population'].nunique()} populations")
-    # column_config formats natively; pandas Styler caps out below this table's size.
     st.dataframe(
         summary,
         width="stretch",
@@ -72,7 +68,6 @@ with frequencies_tab:
         },
     )
 
-# ----------------------------------------------------------------- Part 3
 with response_tab:
     st.subheader("Melanoma patients on miraclib, PBMC samples only")
 
@@ -115,7 +110,6 @@ with response_tab:
                f"the Benjamini-Hochberg adjusted p-value controlling the false discovery "
                f"rate across all five tests, at q < {analysis.SIGNIFICANCE_LEVEL}.")
 
-# ----------------------------------------------------------------- Part 4
 with baseline_tab:
     st.subheader("Melanoma PBMC samples at baseline (day 0) on miraclib")
 
@@ -141,6 +135,6 @@ with baseline_tab:
     st.markdown("**Average B cells - melanoma males, responders, day 0**")
     b_cells = mean_baseline_b_cells().iloc[0]
     st.metric("Mean B-cell count", f"{b_cells['mean_b_cells']:.2f}")
-    st.caption(f"Across all sample types and all treatments - a wider cohort than the "
-               f"subset above, as the question asks. {int(b_cells['samples']):,} samples "
+    st.caption(f"Across all sample types and all treatments."
+               f"{int(b_cells['samples']):,} samples "
                f"from {int(b_cells['subjects']):,} subjects.")
